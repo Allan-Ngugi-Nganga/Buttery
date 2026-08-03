@@ -77,7 +77,7 @@ buttery employs a three-stage pipeline between your render and the platform:
 ## FAQ
 
 **Q: Why upscale to 4K if TikTok serves 1080p?**
-A: Bitrate allocation is resolution-tiered. A 4K upload gets a much larger bit budget; the served 1080p is a downscale of that, so it's cleaner than encoding 1080p directly. Resolution is a side effect, not the point.
+A: TikTok has rolled out 4K upload support, but availability varies by account and region. Either way, the upscale wins: if your account serves 4K, the upscaled file is delivered at 4K; if it caps at 1080p, the 4K upload still unlocks the higher bitrate tier and the served 1080p is a downscale of a high-bitrate 4K encode. Resolution is a lever, not a promise — an upscale from a 1080p source adds no real detail.
 
 **Q: Why not 120fps?**
 A: TikTok's encoder caps at 60fps and discards interpolated frames. Optical-flow interpolation (`minterpolate`) also ghosts on fast FPS footage and costs 10-100x encode time. Zero upside.
