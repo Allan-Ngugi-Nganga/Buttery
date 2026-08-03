@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-title TikTok Smooth Upload Bypass v1.1
+title Buttery v1.1
 
 rem ---- config (edit these) ----
 rem ENCODER: amf = AMD hardware (fastest on Radeon laptops), x264 = CPU (max compatibility)
@@ -12,7 +12,7 @@ rem amf only: quality offset 16-22 (lower = better quality, bigger file)
 set "QP=20"
 
 rem ============================================================
-rem  TikTok Smooth Upload Bypass v1.0
+rem  Buttery v1.1 - TikTok smooth upload tool
 rem
 rem  Mechanism: stretch duration 2x (setpts), slow audio 2x
 rem  (atempo=0.5), upscale to 4K (Lanczos) to grab a higher
@@ -59,14 +59,14 @@ if "%~1"=="" (
 )
 
 echo.
-echo === TikTok Smooth Upload Bypass v1.0 ===
+echo === Buttery v1.1 ===
 echo.
 
 :nextfile
 if "%~1"=="" goto done
 
 set "INPUT=%~1"
-set "OUT=%~dpn1_bypass4k.mp4"
+set "OUT=%~dpn1_buttery4k.mp4"
 set "RATE="
 set "CAP="
 set "FPS=60"

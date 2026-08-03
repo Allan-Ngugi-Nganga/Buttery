@@ -1,4 +1,6 @@
-# TikTok Smooth Upload Bypass
+# Buttery
+
+Buttery-smooth, high-bitrate gaming uploads for TikTok.
 
 Local utility that gets gaming clips onto TikTok with higher served bitrate and full 60fps smoothness, by exploiting how TikTok's encoder allocates bitrate by resolution and re-times playback.
 
@@ -30,7 +32,7 @@ Local utility that gets gaming clips onto TikTok with higher served bitrate and 
 - Windows
 - FFmpeg (`ffmpeg.exe` + `ffprobe.exe`) — either:
   - in your system PATH, or
-  - placed in the same folder as `bypass.bat`
+  - placed in the same folder as `buttery.bat`
 - Source footage: **H.264/AAC**, exported at **60fps or higher** (OBS / Premiere / DaVinci / CapCut render)
 
 Install FFmpeg quickly:
@@ -42,23 +44,23 @@ winget install Gyan.FFmpeg
 
 ## macOS (Apple Silicon — M1/M2/M3)
 
-The M1's VideoToolbox encoder handles 4K60 much faster than the AMD laptop path (roughly 1 min vs 5 min per minute of footage). Use `bypass.sh`:
+The M1's VideoToolbox encoder handles 4K60 much faster than the AMD laptop path (roughly 1 min vs 5 min per minute of footage). Use `buttery.sh`:
 
 ```bash
 brew install ffmpeg
-chmod +x bypass.sh
-./bypass.sh myclip.mp4          # or drop multiple files
+chmod +x buttery.sh
+./buttery.sh myclip.mp4          # or drop multiple files
 ```
 
-Output is written next to each source as `*_bypass4k.mp4`, then upload via TikTok web on any desktop browser (Safari/Chrome both fine). The script auto-detects fps + audio, prefers the Apple hardware encoder, and falls back to x264 if VideoToolbox is missing.
+Output is written next to each source as `*_buttery4k.mp4`, then upload via TikTok web on any desktop browser (Safari/Chrome both fine). The script auto-detects fps + audio, prefers the Apple hardware encoder, and falls back to x264 if VideoToolbox is missing.
 
 ---
 
 ## Usage
 
-1. Drop `bypass.bat` + `ffmpeg.exe` + `ffprobe.exe` in a folder (any folder).
-2. **Drag one or more video files onto `bypass.bat`**.
-3. Wait for the encode. Output is written next to each source as `*_bypass4k.mp4`.
+1. Drop `buttery.bat` + `ffmpeg.exe` + `ffprobe.exe` in a folder (any folder).
+2. **Drag one or more video files onto `buttery.bat`**.
+3. Wait for the encode. Output is written next to each source as `*_buttery4k.mp4`.
 4. Upload the output file via **TikTok web on a desktop browser**.
 
 The script auto-detects source fps (and whether audio exists), caps at 60, and prints a verification summary (resolution / fps / duration) after each encode.
@@ -67,7 +69,7 @@ The script auto-detects source fps (and whether audio exists), caps at 60, and p
 
 ## Recommended capture pipeline (iPad + capture card)
 
-Target setup: **COD Mobile on iPad → capture card → this PC → OBS → bypass.bat → TikTok web**
+Target setup: **COD Mobile on iPad → capture card → this PC → OBS → buttery.bat → TikTok web**
 
 1. **iPad → HDMI**: Lightning/USB-C Digital AV adapter → HDMI → capture card → USB to PC
 2. **OBS recording settings** (this is where most quality is won or lost):
@@ -76,7 +78,7 @@ Target setup: **COD Mobile on iPad → capture card → this PC → OBS → bypa
    - Encoder: **AMD HW (AMF) H.264** on this laptop (Radeon VCN) — or NVENC on Nvidia rigs. Hardware, no dropped frames
    - Container: MKV (or MP4 if you prefer)
 3. **Edit** (CapCut / Premiere / DaVinci) → export **1080p60, H.264, high bitrate, AAC**
-4. **Drop the export on `bypass.bat`** → 4K upscale + 2x stretch + 60fps cap
+4. **Drop the export on `buttery.bat`** → 4K upscale + 2x stretch + 60fps cap
 5. **Upload via TikTok web**, zero in-app edits
 
 > Note: 1080p60 capture is the **ideal** source for this trick. TikTok serves 60fps max, so 120fps capture would gain nothing. What matters is **bitrate at capture time**, not fps.
@@ -87,7 +89,7 @@ Target setup: **COD Mobile on iPad → capture card → this PC → OBS → bypa
 
 ## Performance & encoder config
 
-Edit the config block at the top of `bypass.bat`:
+Edit the config block at the top of `buttery.bat`:
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -164,5 +166,5 @@ It's grey-area: you're manipulating upload parameters to get better encoding tre
 
 - [ ] GUI wrapper (Python/Tkinter) — drag-drop window, progress bar, preset picker
 - [ ] Auto-download FFmpeg if missing (setup script)
-- [ ] macOS `.sh` port
-- [ ] Preset for `-preset`/`-crf` tuning (faster encodes on weaker rigs)
+- [x] macOS `.sh` port
+- [x] Encoder/preset tuning (config block at top of script)

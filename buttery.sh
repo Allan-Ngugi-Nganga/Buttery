@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TikTok Smooth Upload Bypass - macOS version (Apple Silicon / VideoToolbox)
+# Buttery v1.1 - TikTok smooth upload tool (macOS version, Apple Silicon / VideoToolbox)
 # Same pipeline as bypass.bat: 4K Lanczos upscale + 2x stretch + fps cap.
 # Usage: ./bypass.sh video1.mp4 [video2.mp4 ...]
 # Requires: ffmpeg  (install once: brew install ffmpeg)
@@ -36,7 +36,7 @@ for INPUT in "$@"; do
   [ -f "$INPUT" ] || { echo "[SKIP] not found: $INPUT"; continue; }
 
   BASE="${INPUT%.*}"
-  OUT="${BASE}_bypass4k.mp4"
+  OUT="${BASE}_buttery4k.mp4"
 
   # ---- detect source framerate (ffprobe returns e.g. 60000/1001) ----
   FPS=60

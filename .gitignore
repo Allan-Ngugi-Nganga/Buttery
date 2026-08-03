@@ -7,7 +7,7 @@ ffmpeg_build/
 
 # Test artifacts
 test_*
-*_bypass4k.mp4
+*_buttery4k.mp4
 my clip.mp4
 
 # macOS junk
