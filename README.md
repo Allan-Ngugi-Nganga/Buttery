@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="buttery_demo.svg" alt="buttery terminal pipeline demo" width="820">
-</p>
-
 <h1 align="center">buttery</h1>
 <p align="center">
   <em>Your gaming clips, served at the bitrate tier they deserve.</em>
