@@ -40,6 +40,20 @@ winget install Gyan.FFmpeg
 
 ---
 
+## macOS (Apple Silicon — M1/M2/M3)
+
+The M1's VideoToolbox encoder handles 4K60 much faster than the AMD laptop path (roughly 1 min vs 5 min per minute of footage). Use `bypass.sh`:
+
+```bash
+brew install ffmpeg
+chmod +x bypass.sh
+./bypass.sh myclip.mp4          # or drop multiple files
+```
+
+Output is written next to each source as `*_bypass4k.mp4`, then upload via TikTok web on any desktop browser (Safari/Chrome both fine). The script auto-detects fps + audio, prefers the Apple hardware encoder, and falls back to x264 if VideoToolbox is missing.
+
+---
+
 ## Usage
 
 1. Drop `bypass.bat` + `ffmpeg.exe` + `ffprobe.exe` in a folder (any folder).
