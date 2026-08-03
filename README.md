@@ -9,7 +9,7 @@
   <a href="#architecture">Architecture</a> ·
   <a href="#faq">FAQ</a>
   <br>
-  <img src="https://img.shields.io/badge/version-1.1.0-fbbf24" alt="Version 1.1.0">
+  <img src="https://img.shields.io/badge/version-1.2.0-fbbf24" alt="Version 1.2.0">
   <img src="https://img.shields.io/badge/license-MIT-fbbf24" alt="MIT License">
   <img src="https://img.shields.io/badge/platform-windows%20%7C%20macos-fbbf24" alt="Windows | macOS">
 </p>
@@ -41,7 +41,7 @@ Output is written next to each source as `*_buttery4k.mp4`. Upload it via **TikT
 
 ## How It Works
 
-1. **Pre-process.** buttery upscales your footage to 4K (Lanczos), stretches duration to 200% (`setpts=2.0*PTS`), slows audio 50% (`atempo=0.5`), and caps framerate at your source fps (max 60).
+1. **Pre-process.** buttery upscales your footage to 4K (Lanczos, matching source orientation — 3840x2160 landscape / 2160x3840 portrait), stretches duration to 200% (`setpts=2.0*PTS`), slows audio 50% (`atempo=0.5`), and caps framerate at your source fps (max 60).
 2. **Upload.** The patched file goes up through TikTok's web uploader. No in-app edits, no filters, no TikTok library sounds — any of those triggers a server re-encode that destroys the trick.
 3. **Playback.** TikTok's mobile player corrects the stretched file by playing it at 2x — restoring original duration, pitch, and motion speed while the served file keeps its high bitrate and 60fps.
 
@@ -54,7 +54,7 @@ Edit the config block at the top of the script:
 | `ENCODER` | `amf` | `amf` = AMD hardware encode (Radeon VCN) · `x264` = CPU encode |
 | `PRESET` | `medium` | x264 only: `ultrafast` … `veryslow` |
 | `CRF` | `19` | x264 only: 18-20 recommended |
-| `QP` | `20` | AMF only: 16-22, lower = better quality / bigger file |
+| `QP` | `22` | AMF only: 18-24, lower = better quality / bigger file |
 | `QTAG` | `65` | macOS only: VideoToolbox quality 1-100, lower = better |
 
 ## Architecture

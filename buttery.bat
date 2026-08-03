@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-title Buttery v1.1
+title Buttery v1.2
 
 rem ---- config (edit these) ----
 rem ENCODER: amf = AMD hardware (fastest on Radeon laptops), x264 = CPU (max compatibility)
@@ -8,11 +8,11 @@ set "ENCODER=amf"
 rem x264 only: preset (ultrafast..veryslow) + CRF (18-20 recommended)
 set "PRESET=medium"
 set "CRF=19"
-rem amf only: quality offset 16-22 (lower = better quality, bigger file)
-set "QP=20"
+rem amf only: quality offset 18-24 (lower = better quality, bigger file; 22 = good default)
+set "QP=22"
 
 rem ============================================================
-rem  Buttery v1.1 - TikTok smooth upload tool
+rem  Buttery v1.2 - TikTok smooth upload tool
 rem
 rem  Mechanism: stretch duration 2x (setpts), slow audio 2x
 rem  (atempo=0.5), upscale to 4K (Lanczos) to grab a higher
@@ -59,7 +59,7 @@ if "%~1"=="" (
 )
 
 echo.
-echo === Buttery v1.1 ===
+echo === Buttery v1.2 ===
 echo.
 
 :nextfile
@@ -73,6 +73,10 @@ set "FPS=60"
 set "NUM=0"
 set "DEN=1"
 set "HASAUDIO="
+set "SIZE="
+set "SCALE=3840:2160"
+set "W=0"
+set "H=0"
 
 if not exist "%INPUT%" (
     echo [SKIP] File not found: "%INPUT%"
@@ -96,24 +100,32 @@ if defined RATE (
 rem ---- detect audio stream ----
 for /f "usebackq delims=" %%A in (`cmd /c ""%FP%" -v error -select_streams a -show_entries stream=index -of csv=p=0 "%INPUT%""`) do set "HASAUDIO=1"
 
+rem ---- detect orientation (landscape 3840x2160 / portrait 2160x3840) ----
+for /f "usebackq delims=" %%S in (`cmd /c ""%FP%" -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "%INPUT%""`) do set "SIZE=%%S"
+if defined SIZE (
+    for /f "tokens=1,2 delims=," %%A in ("!SIZE!") do set "W=%%A" & set "H=%%B"
+    if !H! gtr !W! set "SCALE=2160:3840"
+)
+
 echo Processing: "%INPUT%"
 if defined CAP (echo   Source fps: !CAP! ^(cap for this file^)) else (set "CAP=60" & echo   Source fps: could not detect, assuming 60)
 if defined HASAUDIO (echo   Audio: yes) else (echo   Audio: none ^(video-only mode^))
 echo   Encoder: %ENCODER%
+echo   Scale: !SCALE!
 echo.
 
 rem ---- encode: 4K Lanczos upscale + 2x stretch + fps cap ----
 if /i "%ENCODER%"=="amf" (
     if defined HASAUDIO (
-        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=3840:2160:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v];[0:a]atempo=0.5[a]" -map "[v]" -map "[a]" -c:v h264_amf -quality quality -rc cqp -qp_i !QP! -qp_p !QP! -c:a aac -b:a 192k -movflags +faststart "%OUT%"
+        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=!SCALE!:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v];[0:a]atempo=0.5[a]" -map "[v]" -map "[a]" -c:v h264_amf -quality quality -rc cqp -qp_i !QP! -qp_p !QP! -c:a aac -b:a 192k -movflags +faststart "%OUT%"
     ) else (
-        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=3840:2160:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v]" -map "[v]" -c:v h264_amf -quality quality -rc cqp -qp_i !QP! -qp_p !QP! -movflags +faststart "%OUT%"
+        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=!SCALE!:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v]" -map "[v]" -c:v h264_amf -quality quality -rc cqp -qp_i !QP! -qp_p !QP! -movflags +faststart "%OUT%"
     )
 ) else (
     if defined HASAUDIO (
-        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=3840:2160:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v];[0:a]atempo=0.5[a]" -map "[v]" -map "[a]" -c:v libx264 -preset %PRESET% -crf %CRF% -c:a aac -b:a 192k -movflags +faststart "%OUT%"
+        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=!SCALE!:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v];[0:a]atempo=0.5[a]" -map "[v]" -map "[a]" -c:v libx264 -preset %PRESET% -crf %CRF% -c:a aac -b:a 192k -movflags +faststart "%OUT%"
     ) else (
-        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=3840:2160:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v]" -map "[v]" -c:v libx264 -preset %PRESET% -crf %CRF% -movflags +faststart "%OUT%"
+        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=!SCALE!:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v]" -map "[v]" -c:v libx264 -preset %PRESET% -crf %CRF% -movflags +faststart "%OUT%"
     )
 )
 if errorlevel 1 (
