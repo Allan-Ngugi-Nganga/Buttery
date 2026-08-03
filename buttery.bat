@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-title Buttery v1.2
+title Buttery v1.3
 
 rem ---- config (edit these) ----
 rem ENCODER: amf = AMD hardware (fastest on Radeon laptops), x264 = CPU (max compatibility)
@@ -10,9 +10,12 @@ set "PRESET=medium"
 set "CRF=19"
 rem amf only: quality offset 18-24 (lower = better quality, bigger file; 22 = good default)
 set "QP=22"
+rem STRETCH: 1 = 2x duration trick (EXPERIMENTAL - auto-2x playback failed our device test; verify on yours)
+rem           0 = normal speed (recommended) - 4K upscale still unlocks the bitrate tier
+set "STRETCH=0"
 
 rem ============================================================
-rem  Buttery v1.2 - TikTok smooth upload tool
+rem  Buttery v1.3 - TikTok smooth upload tool
 rem
 rem  Mechanism: stretch duration 2x (setpts), slow audio 2x
 rem  (atempo=0.5), upscale to 4K (Lanczos) to grab a higher
@@ -59,7 +62,7 @@ if "%~1"=="" (
 )
 
 echo.
-echo === Buttery v1.2 ===
+echo === Buttery v1.3 ===
 echo.
 
 :nextfile
@@ -112,20 +115,29 @@ if defined CAP (echo   Source fps: !CAP! ^(cap for this file^)) else (set "CAP=6
 if defined HASAUDIO (echo   Audio: yes) else (echo   Audio: none ^(video-only mode^))
 echo   Encoder: %ENCODER%
 echo   Scale: !SCALE!
+if "%STRETCH%"=="1" (echo   Mode: 2x stretch ^(experimental^)) else (echo   Mode: normal speed)
 echo.
 
-rem ---- encode: 4K Lanczos upscale + 2x stretch + fps cap ----
+rem ---- build filters: 4K Lanczos upscale + fps cap (+ optional 2x stretch) ----
+set "VFILT=[0:v]scale=!SCALE!:flags=lanczos,fps=!CAP![v]"
+set "AFILT=[0:a]anull[a]"
+if "%STRETCH%"=="1" (
+    set "VFILT=[0:v]scale=!SCALE!:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v]"
+    set "AFILT=[0:a]atempo=0.5[a]"
+)
+
+rem ---- encode ----
 if /i "%ENCODER%"=="amf" (
     if defined HASAUDIO (
-        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=!SCALE!:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v];[0:a]atempo=0.5[a]" -map "[v]" -map "[a]" -c:v h264_amf -quality quality -rc cqp -qp_i !QP! -qp_p !QP! -c:a aac -b:a 192k -movflags +faststart "%OUT%"
+        "%FF%" -y -i "%INPUT%" -filter_complex "!VFILT!;!AFILT!" -map "[v]" -map "[a]" -c:v h264_amf -quality quality -rc cqp -qp_i !QP! -qp_p !QP! -c:a aac -b:a 192k -movflags +faststart "%OUT%"
     ) else (
-        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=!SCALE!:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v]" -map "[v]" -c:v h264_amf -quality quality -rc cqp -qp_i !QP! -qp_p !QP! -movflags +faststart "%OUT%"
+        "%FF%" -y -i "%INPUT%" -filter_complex "!VFILT!" -map "[v]" -c:v h264_amf -quality quality -rc cqp -qp_i !QP! -qp_p !QP! -movflags +faststart "%OUT%"
     )
 ) else (
     if defined HASAUDIO (
-        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=!SCALE!:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v];[0:a]atempo=0.5[a]" -map "[v]" -map "[a]" -c:v libx264 -preset %PRESET% -crf %CRF% -c:a aac -b:a 192k -movflags +faststart "%OUT%"
+        "%FF%" -y -i "%INPUT%" -filter_complex "!VFILT!;!AFILT!" -map "[v]" -map "[a]" -c:v libx264 -preset %PRESET% -crf %CRF% -c:a aac -b:a 192k -movflags +faststart "%OUT%"
     ) else (
-        "%FF%" -y -i "%INPUT%" -filter_complex "[0:v]scale=!SCALE!:flags=lanczos,setpts=2.0*PTS,fps=!CAP![v]" -map "[v]" -c:v libx264 -preset %PRESET% -crf %CRF% -movflags +faststart "%OUT%"
+        "%FF%" -y -i "%INPUT%" -filter_complex "!VFILT!" -map "[v]" -c:v libx264 -preset %PRESET% -crf %CRF% -movflags +faststart "%OUT%"
     )
 )
 if errorlevel 1 (
@@ -138,12 +150,18 @@ rem ---- verify ----
 echo.
 echo Done: "%OUT%"
 for /f "usebackq delims=" %%S in (`cmd /c ""%FP%" -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 "%OUT%""`) do echo   Video: %%S
-for /f "usebackq delims=" %%D in (`cmd /c ""%FP%" -v error -show_entries format=duration -of csv=p=0 "%OUT%""`) do echo   Duration: %%D s ^(plays at 2x on mobile, so ~half that^)
+for /f "usebackq delims=" %%D in (`cmd /c ""%FP%" -v error -show_entries format=duration -of csv=p=0 "%OUT%""`) do if "%STRETCH%"=="1" (echo   Duration: %%D s ^(plays at 2x on mobile, so ~half that^)) else (echo   Duration: %%D s)
 echo.
-echo [REMINDER]
-echo   - Upload via TikTok WEB on a DESKTOP browser only
-echo   - Do NOT add text / filters / TikTok sounds inside TikTok
-echo   - Desktop web view may look slow-mo; the MOBILE app is correct
+if "%STRETCH%"=="1" (
+    echo [REMINDER - stretch mode]
+    echo   - Upload via TikTok WEB on a DESKTOP browser only
+    echo   - Do NOT add text / filters / TikTok sounds inside TikTok
+    echo   - Desktop web view may look slow-mo; the MOBILE app is correct
+) else (
+    echo [REMINDER]
+    echo   - Enable Upload HD in TikTok app Settings so the higher quality is served
+    echo   - Upload via TikTok web or app - normal speed, no tricks needed
+)
 echo.
 
 shift

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Buttery v1.2 - TikTok smooth upload tool (macOS version, Apple Silicon / VideoToolbox)
+# Buttery v1.3 - TikTok smooth upload tool (macOS version, Apple Silicon / VideoToolbox)
 # Same pipeline as bypass.bat: 4K Lanczos upscale + 2x stretch + fps cap.
 # Usage: ./bypass.sh video1.mp4 [video2.mp4 ...]
 # Requires: ffmpeg  (install once: brew install ffmpeg)
@@ -10,6 +10,8 @@ set -u
 QTAG="65"            # videotoolbox quality 1-100, lower = better quality / bigger file
 X264_PRESET="medium" # fallback CPU preset if videotoolbox is unavailable
 CRF="19"             # fallback x264 quality (18-20 recommended)
+STRETCH=0             # 1 = 2x duration trick (EXPERIMENTAL - failed our device test; verify on yours)
+                      # 0 = normal speed (recommended); 4K upscale still unlocks the bitrate tier
 # --------------------------------
 
 FF="ffmpeg"
@@ -60,6 +62,14 @@ for INPUT in "$@"; do
     SCALE="2160:3840"
   fi
 
+  # ---- build filters: 4K Lanczos upscale + fps cap (+ optional 2x stretch) ----
+  VFILT="[0:v]scale=${SCALE}:flags=lanczos,fps=${FPS}[v]"
+  AFILT="[0:a]anull[a]"
+  if [ "$STRETCH" = "1" ]; then
+    VFILT="[0:v]scale=${SCALE}:flags=lanczos,setpts=2.0*PTS,fps=${FPS}[v]"
+    AFILT="[0:a]atempo=0.5[a]"
+  fi
+
   # ---- detect audio stream ----
   if "$FP" -v error -select_streams a -show_entries stream=index -of csv=p=0 "$INPUT" 2>/dev/null | grep -q .; then
     AUDIO="yes"
@@ -71,15 +81,15 @@ for INPUT in "$@"; do
 
   if [ "$ENCODER" = "h264_videotoolbox" ]; then
     if [ "$AUDIO" = "yes" ]; then
-      "$FF" -y -i "$INPUT" -filter_complex "[0:v]scale=${SCALE}:flags=lanczos,setpts=2.0*PTS,fps=${FPS}[v];[0:a]atempo=0.5[a]" -map "[v]" -map "[a]" -c:v h264_videotoolbox -q:v "$QTAG" -tag:v avc1 -c:a aac -b:a 192k -movflags +faststart "$OUT"
+      "$FF" -y -i "$INPUT" -filter_complex "$VFILT;$AFILT" -map "[v]" -map "[a]" -c:v h264_videotoolbox -q:v "$QTAG" -tag:v avc1 -c:a aac -b:a 192k -movflags +faststart "$OUT"
     else
-      "$FF" -y -i "$INPUT" -filter_complex "[0:v]scale=${SCALE}:flags=lanczos,setpts=2.0*PTS,fps=${FPS}[v]" -map "[v]" -c:v h264_videotoolbox -q:v "$QTAG" -tag:v avc1 -movflags +faststart "$OUT"
+      "$FF" -y -i "$INPUT" -filter_complex "$VFILT" -map "[v]" -c:v h264_videotoolbox -q:v "$QTAG" -tag:v avc1 -movflags +faststart "$OUT"
     fi
   else
     if [ "$AUDIO" = "yes" ]; then
-      "$FF" -y -i "$INPUT" -filter_complex "[0:v]scale=${SCALE}:flags=lanczos,setpts=2.0*PTS,fps=${FPS}[v];[0:a]atempo=0.5[a]" -map "[v]" -map "[a]" -c:v libx264 -preset "$X264_PRESET" -crf "$CRF" -c:a aac -b:a 192k -movflags +faststart "$OUT"
+      "$FF" -y -i "$INPUT" -filter_complex "$VFILT;$AFILT" -map "[v]" -map "[a]" -c:v libx264 -preset "$X264_PRESET" -crf "$CRF" -c:a aac -b:a 192k -movflags +faststart "$OUT"
     else
-      "$FF" -y -i "$INPUT" -filter_complex "[0:v]scale=${SCALE}:flags=lanczos,setpts=2.0*PTS,fps=${FPS}[v]" -map "[v]" -c:v libx264 -preset "$X264_PRESET" -crf "$CRF" -movflags +faststart "$OUT"
+      "$FF" -y -i "$INPUT" -filter_complex "$VFILT" -map "[v]" -c:v libx264 -preset "$X264_PRESET" -crf "$CRF" -movflags +faststart "$OUT"
     fi
   fi
 
